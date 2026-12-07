@@ -47,9 +47,116 @@ namespace IdeaBoard
 
             Loaded += (s, e) =>
             {
+                Background = BuildWoodBrush();
+                Board.Background = BuildCorkBrush();
                 foreach (var node in _state.Nodes) CreateNodeElement(node);
                 foreach (var conn in _state.Connections) DrawConnection(conn);
             };
+        }
+
+        // ---------------- procedural textures (no external asset files needed) ----------------
+
+        private static ImageBrush BuildCorkBrush()
+        {
+            const int size = 256;
+            var baseColor = Color.FromRgb(0xC7, 0x96, 0x5B);
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                dc.DrawRectangle(new SolidColorBrush(baseColor), null, new Rect(0, 0, size, size));
+                var rnd = new Random(12345);
+                var offsets = new[] { -size, 0, size };
+                for (var i = 0; i < 750; i++)
+                {
+                    double x = rnd.NextDouble() * size;
+                    double y = rnd.NextDouble() * size;
+                    double r = 1 + rnd.NextDouble() * 2.4;
+                    bool darker = rnd.NextDouble() > 0.3;
+                    var c = darker
+                        ? Color.FromArgb((byte)rnd.Next(55, 130),
+                            (byte)Math.Max(0, baseColor.R - 70), (byte)Math.Max(0, baseColor.G - 50), (byte)Math.Max(0, baseColor.B - 32))
+                        : Color.FromArgb((byte)rnd.Next(35, 95),
+                            (byte)Math.Min(255, baseColor.R + 35), (byte)Math.Min(255, baseColor.G + 28), (byte)Math.Min(255, baseColor.B + 16));
+                    var speckBrush = new SolidColorBrush(c);
+                    foreach (var dx in offsets)
+                        foreach (var dy in offsets)
+                            dc.DrawEllipse(speckBrush, null, new Point(x + dx, y + dy), r, r);
+                }
+            }
+            var bmp = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            bmp.Freeze();
+            var brush = new ImageBrush(bmp)
+            {
+                TileMode = TileMode.Tile,
+                Viewport = new Rect(0, 0, size, size),
+                ViewportUnits = BrushMappingMode.Absolute,
+                Stretch = Stretch.None
+            };
+            brush.Freeze();
+            return brush;
+        }
+
+        private static ImageBrush BuildWoodBrush()
+        {
+            const int size = 256;
+            var baseColor = Color.FromRgb(0x7A, 0x46, 0x22);
+            var visual = new DrawingVisual();
+            using (var dc = visual.RenderOpen())
+            {
+                var baseGradient = new LinearGradientBrush(
+                    Color.FromRgb(0x8A, 0x52, 0x28), Color.FromRgb(0x5E, 0x33, 0x16), 90);
+                dc.DrawRectangle(baseGradient, null, new Rect(0, 0, size, size));
+
+                var rnd = new Random(777);
+                var yOffsets = new[] { -size, 0, size };
+                for (var i = 0; i < 60; i++)
+                {
+                    double y = rnd.NextDouble() * size;
+                    double thickness = 0.6 + rnd.NextDouble() * 2.4;
+                    bool dark = rnd.NextDouble() > 0.45;
+                    var c = dark
+                        ? Color.FromArgb((byte)rnd.Next(70, 150),
+                            (byte)Math.Max(0, baseColor.R - 45), (byte)Math.Max(0, baseColor.G - 26), (byte)Math.Max(0, baseColor.B - 12))
+                        : Color.FromArgb((byte)rnd.Next(45, 110),
+                            (byte)Math.Min(255, baseColor.R + 40), (byte)Math.Min(255, baseColor.G + 24), (byte)Math.Min(255, baseColor.B + 12));
+                    var pen = new Pen(new SolidColorBrush(c), thickness);
+                    var segCount = 5;
+                    var pts = new Point[segCount + 1];
+                    for (var k = 0; k <= segCount; k++)
+                    {
+                        double x = k * (size / (double)segCount);
+                        double yy = y + Math.Sin(k * 1.3 + i) * 5;
+                        pts[k] = new Point(x, yy);
+                    }
+                    for (var k = 0; k < segCount; k++)
+                        foreach (var dy in yOffsets)
+                            dc.DrawLine(pen, new Point(pts[k].X, pts[k].Y + dy), new Point(pts[k + 1].X, pts[k + 1].Y + dy));
+                }
+
+                for (var i = 0; i < 2; i++)
+                {
+                    double cx = rnd.NextDouble() * size;
+                    double cy = rnd.NextDouble() * size;
+                    var knotBrush = new RadialGradientBrush(
+                        Color.FromArgb(140, 0x3A, 0x1F, 0x0D), Color.FromArgb(0, 0x3A, 0x1F, 0x0D));
+                    foreach (var dx in yOffsets)
+                        foreach (var dy in yOffsets)
+                            dc.DrawEllipse(knotBrush, null, new Point(cx + dx, cy + dy), 10, 6);
+                }
+            }
+            var bmp = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            bmp.Freeze();
+            var brush = new ImageBrush(bmp)
+            {
+                TileMode = TileMode.Tile,
+                Viewport = new Rect(0, 0, size, size),
+                ViewportUnits = BrushMappingMode.Absolute,
+                Stretch = Stretch.None
+            };
+            brush.Freeze();
+            return brush;
         }
 
         public void ToggleVisibility()
@@ -536,8 +643,10 @@ namespace IdeaBoard
                 var cur = e.GetPosition(Board);
                 var dx = cur.X - _dragStartMouse.X;
                 var dy = cur.Y - _dragStartMouse.Y;
-                var newX = Math.Max(0, Math.Min(Board.Width - el.Width, _dragStartNodePos.X + dx));
-                var newY = Math.Max(0, Math.Min(Board.Height - el.Height, _dragStartNodePos.Y + dy));
+                var maxX = Math.Max(0, Board.ActualWidth - el.Width);
+                var maxY = Math.Max(0, Board.ActualHeight - el.Height);
+                var newX = Math.Max(0, Math.Min(maxX, _dragStartNodePos.X + dx));
+                var newY = Math.Max(0, Math.Min(maxY, _dragStartNodePos.Y + dy));
                 Canvas.SetLeft(el, newX);
                 Canvas.SetTop(el, newY);
                 var node = _state.Nodes.Find(n => n.Id == _draggingId);

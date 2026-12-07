@@ -9,43 +9,46 @@
         ResizeMode="CanResizeWithGrip"
         Topmost="True"
         ShowInTaskbar="False"
-        Background="#FFD9B382"
+        Background="#FF6B3E1E"
         PreviewKeyDown="Window_PreviewKeyDown">
 
+    <!-- The window's own Background is the wood-frame texture (set in code-behind);
+         everything below is inset so that texture shows through as a picture-frame border. -->
     <Grid>
-        <ScrollViewer x:Name="Scroller"
-                      Margin="0,28,0,0"
-                      HorizontalScrollBarVisibility="Auto"
-                      VerticalScrollBarVisibility="Auto"
-                      CanContentScroll="False">
-            <Canvas x:Name="Board"
-                    Width="4000" Height="3000"
-                    Background="#FFD9B382"
-                    AllowDrop="True"
-                    Drop="Board_Drop"
-                    MouseWheel="Board_MouseWheel"
-                    PreviewMouseRightButtonDown="Board_PreviewMouseRightButtonDown"
-                    MouseLeftButtonDown="Board_MouseLeftButtonDown"
-                    MouseMove="Board_MouseMove"
-                    MouseRightButtonUp="Board_MouseRightButtonUp">
-                <Canvas.RenderTransform>
-                    <ScaleTransform x:Name="BoardScale" ScaleX="1" ScaleY="1"/>
-                </Canvas.RenderTransform>
-                <Canvas x:Name="ConnectionsLayer" Width="4000" Height="3000" IsHitTestVisible="False"/>
-            </Canvas>
-        </ScrollViewer>
+        <Border x:Name="FrameGroove"
+                Margin="16,30,16,16"
+                BorderThickness="3"
+                BorderBrush="#662A1608"
+                Background="#FFC7965B"
+                CornerRadius="2">
+            <Border BorderThickness="1,1,0,0" BorderBrush="#33FFFFFF" CornerRadius="2" ClipToBounds="True">
+                <Canvas x:Name="Board"
+                        AllowDrop="True"
+                        Drop="Board_Drop"
+                        MouseWheel="Board_MouseWheel"
+                        PreviewMouseRightButtonDown="Board_PreviewMouseRightButtonDown"
+                        MouseLeftButtonDown="Board_MouseLeftButtonDown"
+                        MouseMove="Board_MouseMove"
+                        MouseRightButtonUp="Board_MouseRightButtonUp">
+                    <Canvas.RenderTransform>
+                        <ScaleTransform x:Name="BoardScale" ScaleX="1" ScaleY="1"/>
+                    </Canvas.RenderTransform>
+                    <Canvas x:Name="ConnectionsLayer" IsHitTestVisible="False"/>
+                </Canvas>
+            </Border>
+        </Border>
 
         <Border x:Name="TitleBar"
-                Height="28" VerticalAlignment="Top"
-                Background="#DD3B2A1A"
+                Height="30" VerticalAlignment="Top"
+                Background="#EE2A160B"
                 MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
             <DockPanel LastChildFill="False">
                 <TextBlock Text="📌  IdeaBoard   —   Ctrl+Alt+B للإخفاء/الإظهار"
                            Foreground="#FFEADFC8" FontSize="12"
-                           VerticalAlignment="Center" Margin="10,0"
+                           VerticalAlignment="Center" Margin="12,0"
                            DockPanel.Dock="Left"/>
                 <Button x:Name="HideButton" Content="—" Width="32" Height="22"
-                        Margin="0,0,4,0" DockPanel.Dock="Right"
+                        Margin="0,0,6,0" DockPanel.Dock="Right"
                         Click="HideButton_Click"/>
             </DockPanel>
         </Border>
