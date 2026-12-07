@@ -607,7 +607,7 @@ namespace IdeaBoard
             var i = 0;
             foreach (var file in files)
             {
-                var ext = Path.GetExtension(file).ToLowerInvariant();
+                var ext = System.IO.Path.GetExtension(file).ToLowerInvariant();
                 if (ext != ".png" && ext != ".jpg" && ext != ".jpeg" && ext != ".bmp" && ext != ".gif" && ext != ".webp")
                     continue;
                 AddImageNodeFromFile(file, new Point(pos.X + i * 20, pos.Y + i * 20));
